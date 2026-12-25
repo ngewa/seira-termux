@@ -3,7 +3,6 @@ set -euo pipefail
 
 LIB_DIR="${HOME}/.local/lib/seira-termux"
 SHIM_DST="${LIB_DIR}/link-shim.mjs"
-BIN_DST="${HOME}/.local/bin/seira"
 
 for cli in "${HOME}"/.npm/_npx/*/node_modules/@seira-bot/seira/cli.js; do
   [[ -f "${cli}" ]] || continue
@@ -20,6 +19,13 @@ if (lines.length !== content.split("\n").length) {
 ' "${cli}" "${SHIM_DST}"
 done
 
-rm -f "${BIN_DST}"
+for candidate in "${PREFIX:-}/bin/seira" "${HOME}/.local/bin/seira"; do
+  [[ -n "${candidate}" && -f "${candidate}" ]] || continue
+  if grep -q "seira-termux/link-shim.mjs" "${candidate}" 2>/dev/null; then
+    rm -f "${candidate}"
+    echo "removed: ${candidate}"
+  fi
+done
+
 rm -rf "${LIB_DIR}"
 echo "Removed seira-termux shim and wrapper."

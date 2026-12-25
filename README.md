@@ -32,6 +32,14 @@ cd seira-termux
 bash install.sh
 ```
 
+On Termux, `install.sh` installs the `seira` wrapper directly into `$PREFIX/bin/seira` (already on `PATH` by default), so you do not need to edit `.bashrc`/`.zshrc`. On non-Termux Linux it falls back to `~/.local/bin/seira`.
+
+If you already cloned this repo before, update it with:
+
+```bash
+cd ~/seira-termux && git pull && bash install.sh
+```
+
 ## Usage
 
 ```bash

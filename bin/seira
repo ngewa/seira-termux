@@ -8,13 +8,22 @@ if [[ -f "${SHIM_PATH}" && " ${NODE_OPTIONS:-} " != *" ${FLAG} "* ]]; then
   export NODE_OPTIONS="${NODE_OPTIONS:+${NODE_OPTIONS} }${FLAG}"
 fi
 
+find_cli() {
+  ls -t "${HOME}"/.npm/_npx/*/node_modules/@seira-bot/seira/cli.js 2>/dev/null | head -n 1 || true
+}
+
 # Prefer the newest cached @seira-bot/seira cli.js directly (avoids npx PATH recursion & startup delay).
-CLI_PATH="$(ls -t "${HOME}"/.npm/_npx/*/node_modules/@seira-bot/seira/cli.js 2>/dev/null | head -n 1 || true)"
+CLI_PATH="$(find_cli)"
 if [[ -n "${CLI_PATH}" && -f "${CLI_PATH}" ]]; then
   exec node "${CLI_PATH}" "$@"
 fi
 
-# Fallback if npx cache is empty: strip this wrapper's dir from PATH so npx cannot recurse into us.
-SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CLEAN_PATH="$(printf '%s' "${PATH}" | awk -v RS=: -v ORS=: -v skip="${SELF_DIR}" '$0 != skip { print }' | sed 's/:$//')"
-exec env PATH="${CLEAN_PATH}" npx @seira-bot/seira "$@"
+# Cache is empty: let npx download the package without executing `seira` on PATH, then run cli.js directly.
+npx --yes --package=@seira-bot/seira true >/dev/null
+CLI_PATH="$(find_cli)"
+if [[ -n "${CLI_PATH}" && -f "${CLI_PATH}" ]]; then
+  exec node "${CLI_PATH}" "$@"
+fi
+
+echo "seira-termux: could not locate @seira-bot/seira/cli.js after npx install" >&2
+exit 1

@@ -3,13 +3,26 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIB_DIR="${HOME}/.local/lib/seira-termux"
-BIN_DIR="${HOME}/.local/bin"
 SHIM_DST="${LIB_DIR}/link-shim.mjs"
+
+# Install into Termux $PREFIX/bin when available (always on PATH by default).
+if [[ -n "${PREFIX:-}" && -d "${PREFIX}/bin" && -w "${PREFIX}/bin" ]]; then
+  BIN_DIR="${PREFIX}/bin"
+  STALE_BIN="${HOME}/.local/bin/seira"
+else
+  BIN_DIR="${HOME}/.local/bin"
+  STALE_BIN=""
+fi
 BIN_DST="${BIN_DIR}/seira"
 
 mkdir -p "${LIB_DIR}" "${BIN_DIR}"
 install -m 0600 "${REPO_DIR}/lib/link-shim.mjs" "${SHIM_DST}"
-install -m 0700 "${REPO_DIR}/bin/seira" "${BIN_DST}"
+install -m 0755 "${REPO_DIR}/bin/seira" "${BIN_DST}"
+
+# Remove older ~/.local/bin/seira copy if migrating to $PREFIX/bin.
+if [[ -n "${STALE_BIN}" && -f "${STALE_BIN}" ]] && grep -q "seira-termux/link-shim.mjs" "${STALE_BIN}" 2>/dev/null; then
+  rm -f "${STALE_BIN}"
+fi
 
 # Ensure wrapper shebang works on Termux even without termux-exec LD_PRELOAD.
 if command -v termux-fix-shebang >/dev/null 2>&1; then
@@ -54,7 +67,7 @@ echo "Installed:"
 echo "  shim:    ${SHIM_DST}"
 echo "  wrapper: ${BIN_DST}"
 if [[ "${PATCHED}" -eq 0 ]]; then
-  echo "  npx cache: none found yet (use 'seira ...' after installing)"
+  echo "  npx cache: none found yet (run 'seira setup' to download and start)"
 fi
 
 if [[ ":${PATH}:" != *":${BIN_DIR}:"* ]]; then
