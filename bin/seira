@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SHIM_PATH="${HOME}/.local/lib/seira-termux/link-shim.mjs"
+FLAG="--import=file://${SHIM_PATH}"
+
+if [[ -f "${SHIM_PATH}" && " ${NODE_OPTIONS:-} " != *" ${FLAG} "* ]]; then
+  export NODE_OPTIONS="${NODE_OPTIONS:+${NODE_OPTIONS} }${FLAG}"
+fi
+
+# Prefer the newest cached @seira-bot/seira cli.js directly (avoids npx PATH recursion & startup delay).
+CLI_PATH="$(ls -t "${HOME}"/.npm/_npx/*/node_modules/@seira-bot/seira/cli.js 2>/dev/null | head -n 1 || true)"
+if [[ -n "${CLI_PATH}" && -f "${CLI_PATH}" ]]; then
+  exec node "${CLI_PATH}" "$@"
+fi
+
+# Fallback if npx cache is empty: strip this wrapper's dir from PATH so npx cannot recurse into us.
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CLEAN_PATH="$(printf '%s' "${PATH}" | awk -v RS=: -v ORS=: -v skip="${SELF_DIR}" '$0 != skip { print }' | sed 's/:$//')"
+exec env PATH="${CLEAN_PATH}" npx @seira-bot/seira "$@"
